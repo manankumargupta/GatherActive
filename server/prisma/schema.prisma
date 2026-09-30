@@ -1,0 +1,296 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------- Enums ----------
+
+enum Role {
+  STUDENT
+  ORGANIZER
+  ADMIN
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_APPROVAL
+  APPROVED
+  REJECTED
+  CANCELLED
+  COMPLETED
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+}
+
+enum TeamStatus {
+  FORMING
+  LOCKED
+  DISBANDED
+}
+
+enum AttendanceStatus {
+  PRESENT
+  ABSENT
+}
+
+// ---------- Core Identity ----------
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  passwordHash  String
+  name          String
+  role          Role     @default(STUDENT)
+  department    Department? @relation(fields: [departmentId], references: [id])
+  departmentId  String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  refreshTokens   RefreshToken[]
+  organizedEvents Event[]        @relation("EventOrganizer")
+  registrations   Registration[]
+  teamMemberships TeamMember[]
+  notifications   Notification[]
+  feedback        Feedback[]
+  certificates    Certificate[]
+  invitationsReceived TeamInvitation[] @relation("InvitationsReceived")
+  invitationsSent     TeamInvitation[] @relation("InvitationsSent")
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ---------- Organizational Structure ----------
+
+model Department {
+  id     String @id @default(uuid())
+  name   String @unique
+  users  User[]
+  clubs  Club[]
+  events Event[]
+
+  @@map("departments")
+}
+
+model Club {
+  id           String     @id @default(uuid())
+  name         String     @unique
+  department   Department? @relation(fields: [departmentId], references: [id])
+  departmentId String?
+  events       Event[]
+
+  @@map("clubs")
+}
+
+model Venue {
+  id       String  @id @default(uuid())
+  name     String
+  capacity Int
+  location String?
+  events   Event[]
+
+  @@map("venues")
+}
+
+model EventCategory {
+  id     String  @id @default(uuid())
+  name   String  @unique
+  events Event[]
+
+  @@map("event_categories")
+}
+
+// ---------- Events ----------
+
+model Event {
+  id          String      @id @default(uuid())
+  title       String
+  description String
+  status      EventStatus @default(DRAFT)
+
+  organizer   User   @relation("EventOrganizer", fields: [organizerId], references: [id])
+  organizerId String
+
+  department   Department? @relation(fields: [departmentId], references: [id])
+  departmentId String?
+
+  club   Club?   @relation(fields: [clubId], references: [id])
+  clubId String?
+
+  venue   Venue?  @relation(fields: [venueId], references: [id])
+  venueId String?
+
+  category   EventCategory? @relation(fields: [categoryId], references: [id])
+  categoryId String?
+
+  startsAt      DateTime
+  endsAt        DateTime
+  registrationDeadline DateTime
+  capacity      Int
+  isTeamEvent   Boolean  @default(false)
+  minTeamSize   Int?
+  maxTeamSize   Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations Registration[]
+  teams         Team[]
+  notifications Notification[]
+  feedback      Feedback[]
+  certificates  Certificate[]
+
+  @@index([status])
+  @@index([organizerId])
+  @@map("events")
+}
+
+// ---------- Registration & Teams ----------
+
+model Team {
+  id        String     @id @default(uuid())
+  name      String
+  event     Event      @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   String
+  status    TeamStatus @default(FORMING)
+  createdAt DateTime   @default(now())
+
+  members       TeamMember[]
+  registrations Registration[]
+  invitations   TeamInvitation[]
+
+  @@unique([eventId, name])
+  @@map("teams")
+}
+
+model TeamMember {
+  id       String   @id @default(uuid())
+  team     Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId   String
+  joinedAt DateTime @default(now())
+
+  @@unique([teamId, userId])
+  @@map("team_members")
+}
+
+model Registration {
+  id        String             @id @default(uuid())
+  event     Event              @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  team      Team?              @relation(fields: [teamId], references: [id])
+  teamId    String?
+  status    RegistrationStatus @default(PENDING)
+  qrToken   String             @unique
+  createdAt DateTime           @default(now())
+
+  attendance Attendance?
+
+  @@unique([eventId, userId])
+  @@index([status])
+  @@map("registrations")
+}
+
+// ---------- Attendance ----------
+
+model Attendance {
+  id             String            @id @default(uuid())
+  registration   Registration      @relation(fields: [registrationId], references: [id], onDelete: Cascade)
+  registrationId String            @unique
+  status         AttendanceStatus  @default(ABSENT)
+  scannedAt      DateTime?
+
+  @@map("attendance")
+}
+
+// ---------- Notifications, Feedback, Certificates ----------
+
+model Notification {
+  id        String   @id @default(uuid())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  event     Event?   @relation(fields: [eventId], references: [id])
+  eventId   String?
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId   String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId    String
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+
+  @@unique([eventId, userId])
+  @@map("feedback")
+}
+
+model Certificate {
+  id            String   @id @default(uuid())
+  event         Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  eventId       String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId        String
+  verificationCode String @unique
+  issuedAt      DateTime @default(now())
+
+  @@unique([eventId, userId])
+  @@map("certificates")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+model TeamInvitation {
+  id            String           @id @default(uuid())
+  team          Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  teamId        String
+  invitedUser   User             @relation("InvitationsReceived", fields: [invitedUserId], references: [id], onDelete: Cascade)
+  invitedUserId String
+  invitedBy     User             @relation("InvitationsSent", fields: [invitedById], references: [id], onDelete: Cascade)
+  invitedById   String
+  status        InvitationStatus @default(PENDING)
+  createdAt     DateTime         @default(now())
+  respondedAt   DateTime?
+
+  @@unique([teamId, invitedUserId])
+  @@index([invitedUserId, status])
+  @@map("team_invitations")
+}
