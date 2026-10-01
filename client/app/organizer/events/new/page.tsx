@@ -1,15 +1,31 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createEventSchema, CreateEventFormValues } from '@/lib/schemas/event';
 import { apiFetch } from '@/lib/api';
 
+interface CatalogItem {
+  id: string;
+  name: string;
+}
+
 export default function CreateEventPage() {
-  const router = useRouter();
+  const router = useRouter();2
   const [serverError, setServerError] = useState<string | null>(null);
+  const [venues, setVenues] = useState<CatalogItem[]>([]);
+  const [categories, setCategories] = useState<CatalogItem[]>([]);
+
+  useEffect(() => {
+    apiFetch('/api/venues')
+      .then(setVenues)
+      .catch(() => setVenues([]));
+    apiFetch('/api/categories')
+      .then(setCategories)
+      .catch(() => setCategories([]));
+  }, []);
 
   const {
     register,
@@ -29,6 +45,8 @@ export default function CreateEventPage() {
           startsAt: new Date(data.startsAt).toISOString(),
           endsAt: new Date(data.endsAt).toISOString(),
           registrationDeadline: new Date(data.registrationDeadline).toISOString(),
+          venueId: data.venueId || undefined,
+          categoryId: data.categoryId || undefined,
         }),
       });
       router.push('/organizer');
@@ -38,10 +56,11 @@ export default function CreateEventPage() {
   }
 
   return (
-    <main className="mx-auto max-w-lg p-6">
-      <h1 className="mb-6 text-2xl font-semibold">Create Event</h1>
+    <main className="mx-auto max-w-lg p-8">
+      <h1 className="mb-1 text-3xl font-bold tracking-tight">Create Event</h1>
+      <p className="mb-6 text-sm text-gray-500">Fill in the details below to submit for approval.</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 rounded-xl border bg-white p-6 shadow-sm">
         <div>
           <label htmlFor="title" className="block text-sm font-medium">
             Title
@@ -50,7 +69,7 @@ export default function CreateEventPage() {
             id="title"
             type="text"
             {...register('title')}
-            className="mt-1 w-full rounded border px-3 py-2"
+            
           />
           {errors.title && (
             <p className="mt-1 text-sm text-red-600">{errors.title.message}</p>
@@ -65,11 +84,49 @@ export default function CreateEventPage() {
             id="description"
             {...register('description')}
             rows={4}
-            className="mt-1 w-full rounded border px-3 py-2"
+            
           />
           {errors.description && (
             <p className="mt-1 text-sm text-red-600">{errors.description.message}</p>
           )}
+        </div>
+
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <label htmlFor="venueId" className="block text-sm font-medium">
+              Venue
+            </label>
+            <select
+              id="venueId"
+              {...register('venueId')}
+              className="mt-1 w-full rounded border bg-white px-3 py-2"
+            >
+              <option value="">Not set</option>
+              {venues.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="categoryId" className="block text-sm font-medium">
+              Category
+            </label>
+            <select
+              id="categoryId"
+              {...register('categoryId')}
+              className="mt-1 w-full rounded border bg-white px-3 py-2"
+            >
+              <option value="">Not set</option>
+              {categories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 gap-4">
@@ -81,7 +138,7 @@ export default function CreateEventPage() {
               id="startsAt"
               type="datetime-local"
               {...register('startsAt')}
-              className="mt-1 w-full rounded border px-3 py-2"
+              
             />
             {errors.startsAt && (
               <p className="mt-1 text-sm text-red-600">{errors.startsAt.message}</p>
@@ -96,7 +153,7 @@ export default function CreateEventPage() {
               id="endsAt"
               type="datetime-local"
               {...register('endsAt')}
-              className="mt-1 w-full rounded border px-3 py-2"
+              
             />
             {errors.endsAt && (
               <p className="mt-1 text-sm text-red-600">{errors.endsAt.message}</p>
@@ -112,7 +169,7 @@ export default function CreateEventPage() {
             id="registrationDeadline"
             type="datetime-local"
             {...register('registrationDeadline')}
-            className="mt-1 w-full rounded border px-3 py-2"
+            
           />
           {errors.registrationDeadline && (
             <p className="mt-1 text-sm text-red-600">
@@ -129,7 +186,7 @@ export default function CreateEventPage() {
             id="capacity"
             type="number"
             {...register('capacity')}
-            className="mt-1 w-full rounded border px-3 py-2"
+            
           />
           {errors.capacity && (
             <p className="mt-1 text-sm text-red-600">{errors.capacity.message}</p>

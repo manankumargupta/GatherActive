@@ -107,21 +107,24 @@ export default function EventsPage() {
   return (
     <main className="p-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Events</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Discover Events</h1>
         <Link href="/teams" className="text-sm underline">
           My teams
         </Link>
       </div>
 
-      <form onSubmit={handleSearchSubmit} className="mt-4 flex gap-2">
+      <form onSubmit={handleSearchSubmit} className="mt-6 flex gap-2">
         <input
           type="text"
-          placeholder="Search events..."
+          placeholder="Search by title..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-full max-w-sm rounded border px-3 py-2"
+          className="w-full max-w-sm rounded-lg border px-4 py-2.5 text-sm"
         />
-        <button type="submit" className="rounded bg-black px-4 py-2 text-white">
+        <button
+          type="submit"
+          className="rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-blue-700"
+        >
           Search
         </button>
       </form>
@@ -134,10 +137,10 @@ export default function EventsPage() {
       ) : events.length === 0 ? (
         <p className="mt-6 text-gray-500">No events found.</p>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <div className="mt-8 grid gap-5 sm:grid-cols-2">
           {events.map((event) => (
-            <div key={event.id} className="rounded border p-4">
-              <h2 className="text-lg font-medium">{event.title}</h2>
+            <div key={event.id} className="rounded-xl border bg-white p-5 shadow-sm transition hover:shadow-md">
+              <h2 className="text-lg font-semibold text-gray-900">{event.title}</h2>
               <p className="mt-1 text-sm text-gray-600">{event.description}</p>
               <p className="mt-2 text-sm text-gray-500">
                 {new Date(event.startsAt).toLocaleString()} –{' '}

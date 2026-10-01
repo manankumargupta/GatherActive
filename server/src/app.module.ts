@@ -11,9 +11,10 @@ import { RegistrationsModule } from './registrations/registrations.module.js';
 import { TeamsModule } from './teams/teams.module.js';
 import { AttendanceModule } from './attendance/attendance.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { CatalogModule } from './catalog/catalog.module.js';
 
 @Module({
-  imports: [TasksModule, PrismaModule, AuthModule, UsersModule, ConfigModule.forRoot({isGlobal: true,}), EventsModule, RegistrationsModule, TeamsModule, AttendanceModule, NotificationsModule,],
+  imports: [TasksModule, PrismaModule, AuthModule, UsersModule, ConfigModule.forRoot({isGlobal: true,}), EventsModule, RegistrationsModule, TeamsModule, AttendanceModule, NotificationsModule, CatalogModule,],
   controllers: [AppController],
   providers: [AppService],
 })

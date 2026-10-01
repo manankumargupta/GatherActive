@@ -8,6 +8,8 @@ export const createEventSchema = z.object({
   registrationDeadline: z.string().min(1, 'Registration deadline is required'),
   capacity: z.coerce.number().int().min(1, 'Capacity must be at least 1'),
   isTeamEvent: z.boolean().optional(),
+  venueId: z.string().optional(),
+  categoryId: z.string().optional(),
 });
 
 export type CreateEventFormValues = z.input<typeof createEventSchema>;

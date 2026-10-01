@@ -49,7 +49,7 @@ export default function AdminDashboard() {
 
   return (
     <main className="p-6">
-      <h1 className="text-2xl font-semibold">Admin Dashboard</h1>
+      <h1 className="text-3xl font-bold tracking-tight">Admin Dashboard</h1>
       <p className="mt-2 text-gray-600">Approve or reject pending events.</p>
 
       {actionError && <p className="mt-4 text-sm text-red-600">{actionError}</p>}

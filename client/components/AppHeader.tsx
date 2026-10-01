@@ -45,9 +45,9 @@ export function AppHeader() {
   }
 
   return (
-    <header className="flex items-center justify-between border-b p-4">
+    <header className="flex items-center justify-between border-b bg-white px-6 py-4 shadow-sm">
       <div className="flex items-center gap-6">
-        <Link href={roleHome[user.role] ?? '/'} className="font-semibold">
+        <Link href={roleHome[user.role] ?? '/'} className="text-lg font-bold tracking-tight text-blue-600">
           GatherActive
         </Link>
         <nav className="flex gap-4 text-sm">

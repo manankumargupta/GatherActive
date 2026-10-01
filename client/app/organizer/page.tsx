@@ -15,24 +15,45 @@ export default function OrganizerDashboard() {
   const [events, setEvents] = useState<MyEvent[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function load() {
+    try {
+      setEvents(await apiFetch('/api/events/mine'));
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load events');
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    async function load() {
-      try {
-        setEvents(await apiFetch('/api/events/mine'));
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to load events');
-      } finally {
-        setLoading(false);
-      }
-    }
     load();
   }, []);
 
+  async function handleDelete(id: string, title: string) {
+    const confirmed = window.confirm(
+      `Delete "${title}"? This cannot be undone, and will remove any registrations tied to it.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(id);
+    setError(null);
+    try {
+      await apiFetch(`/api/events/${id}`, { method: 'DELETE' });
+      setEvents((prev) => prev.filter((e) => e.id !== id));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete event');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <main className="mx-auto max-w-2xl p-6">
-      <h1 className="text-2xl font-semibold">Organizer Dashboard</h1>
-      <p className="mt-2 text-gray-600">
+      <h1 className="text-3xl font-bold tracking-tight">Organizer Dashboard</h1>
+      <p className="mt-2 text-gray-500">
         Create events, track registrations, and check attendees in.
       </p>
 
@@ -64,14 +85,23 @@ export default function OrganizerDashboard() {
                   {new Date(event.startsAt).toLocaleString()} · {event.status}
                 </p>
               </div>
-              {event.status === 'APPROVED' && (
-                <Link
-                  href={`/organizer/events/${event.id}/checkin`}
-                  className="rounded border px-3 py-1.5 text-sm"
+              <div className="flex items-center gap-2">
+                {event.status === 'APPROVED' && (
+                  <Link
+                    href={`/organizer/events/${event.id}/checkin`}
+                    className="rounded border px-3 py-1.5 text-sm"
+                  >
+                    Check-in
+                  </Link>
+                )}
+                <button
+                  onClick={() => handleDelete(event.id, event.title)}
+                  disabled={deletingId === event.id}
+                  className="rounded border border-red-300 px-3 py-1.5 text-sm text-red-600 disabled:opacity-50"
                 >
-                  Check-in
-                </Link>
-              )}
+                  {deletingId === event.id ? 'Deleting...' : 'Delete'}
+                </button>
+              </div>
             </li>
           ))}
         </ul>
