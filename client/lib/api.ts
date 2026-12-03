@@ -1,4 +1,9 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+// In production, use relative URLs so requests go through Vercel's /api rewrite
+// and cookies stay on the same domain. In development, call the backend directly.
+const API_URL =
+  process.env.NODE_ENV === 'production'
+    ? ''
+    : process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 // Endpoints where a 401 means "bad credentials", not "expired session".
 const NO_REFRESH_PATHS = [
@@ -52,7 +57,6 @@ export async function apiFetch<T = any>(
     throw new Error(error.message || `Request failed (${res.status})`);
   }
 
-  // If 204 No Content or empty response body
   if (res.status === 204) {
     return {} as T;
   }
