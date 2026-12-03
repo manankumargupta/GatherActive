@@ -41,6 +41,29 @@ export class AuthService {
     return this.buildAuthResponse(user.id, user.email, user.role);
   }
 
+  async refresh(refreshToken: string | undefined) {
+    if (!refreshToken) {
+      throw new UnauthorizedException('Missing refresh token');
+    }
+
+    let payload: { sub: string };
+    try {
+      payload = await this.jwtService.verifyAsync(refreshToken, {
+        secret: this.configService.get<string>('JWT_REFRESH_SECRET'),
+      });
+    } catch {
+      throw new UnauthorizedException('Invalid or expired refresh token');
+    }
+
+    // Reload the user so a deleted account or changed role is respected.
+    const user = await this.usersService.findById(payload.sub);
+    if (!user) {
+      throw new UnauthorizedException('User no longer exists');
+    }
+
+    return this.buildAuthResponse(user.id, user.email, user.role);
+  }
+
   private buildAuthResponse(userId: string, email: string, role: string) {
     const payload = { sub: userId, email, role };
 

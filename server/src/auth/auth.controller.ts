@@ -12,14 +12,14 @@ const accessCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax' as const,
-  maxAge: 15 * 60 * 1000, // 15 minutes
+  maxAge: 15 * 60 * 1000,
 };
 
 const refreshCookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === 'production',
   sameSite: 'lax' as const,
-  maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+  maxAge: 7 * 24 * 60 * 60 * 1000,
 };
 
 @Controller('api/auth')
@@ -39,6 +39,16 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const result = await this.authService.login(dto);
+    res.cookie(ACCESS_TOKEN_COOKIE, result.accessToken, accessCookieOptions);
+    res.cookie(REFRESH_TOKEN_COOKIE, result.refreshToken, refreshCookieOptions);
+    return { user: result.user };
+  }
+
+  // Deliberately not behind JwtAuthGuard: it is called when the access token has expired.
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  async refresh(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const result = await this.authService.refresh(req.cookies?.[REFRESH_TOKEN_COOKIE]);
     res.cookie(ACCESS_TOKEN_COOKIE, result.accessToken, accessCookieOptions);
     res.cookie(REFRESH_TOKEN_COOKIE, result.refreshToken, refreshCookieOptions);
     return { user: result.user };
