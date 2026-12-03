@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { apiFetch } from '@/lib/api';
 
-interface CurrentUser {
+export interface CurrentUser {
   userId: string;
   email: string;
+  name?: string;
   role: 'STUDENT' | 'ORGANIZER' | 'ADMIN';
 }
 
@@ -15,22 +16,20 @@ export function useAuth() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let cancelled = false;
-    apiFetch('/api/auth/me')
-      .then((data) => {
-        if (!cancelled) setUser(data);
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pathname]);
+  const checkAuth = useCallback(async () => {
+    try {
+      const data = await apiFetch<CurrentUser>('/api/auth/me');
+      setUser(data);
+    } catch {
+      setUser(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-  return { user, loading };
+  useEffect(() => {
+    checkAuth();
+  }, [pathname, checkAuth]);
+
+  return { user, loading, checkAuth };
 }
